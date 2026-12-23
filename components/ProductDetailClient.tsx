@@ -59,7 +59,6 @@ export default function ProductDetailClient({
       />
 
       <div className="detail-info reveal show">
-        <span className="eyebrow">New Season Collection</span>
         <h1>{product.name}</h1>
 
        <ProductRating productId={product.id} />

@@ -4,7 +4,6 @@ import Link from "next/link";
 import ProductDetailClient from "@/components/ProductDetailClient";
 import RecentlyViewed from "@/components/RecentlyViewed";
 import ProductReviews from "@/components/product/ProductReviews";
-import ProductRating from "@/components/product/ProductRating";
 
 type ProductPageProps = {
   params: Promise<{
@@ -65,9 +64,9 @@ export default async function ProductPage({ params }: ProductPageProps) {
   } catch {
     galleryImages = product.gallery
       ? product.gallery
-          .split(",")
-          .map((item) => item.trim())
-          .filter(Boolean)
+        .split(",")
+        .map((item) => item.trim())
+        .filter(Boolean)
       : [];
   }
 
@@ -77,18 +76,6 @@ export default async function ProductPage({ params }: ProductPageProps) {
 
   return (
     <main>
-      <section className="inner-hero">
-        <div className="container fade-in">
-          <span className="eyebrow">Product detail</span>
-          <h1>{product.name}</h1>
-          <ProductRating productId={product.id} />
-          <p>
-            A refined Luxentir statement piece with product variants, image
-            gallery, size guide and Cash on Delivery messaging.
-          </p>
-        </div>
-      </section>
-
       <section className="section">
         <ProductDetailClient product={product as any} images={productImages} />
       </section>
