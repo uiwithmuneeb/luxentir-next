@@ -27,8 +27,34 @@ export default function AdminOrdersClient({ orders }: { orders: any[] }) {
 
     router.refresh();
   };
+ const printOrder = (rawOrder: any) => {
+    const escapeHtml = (value: unknown) =>
+      String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
 
-  const printOrder = (order: any) => {
+    const order = {
+      ...rawOrder,
+      orderNumber: escapeHtml(rawOrder.orderNumber),
+      status: escapeHtml(rawOrder.status),
+      payment: escapeHtml(rawOrder.payment),
+      customerName: escapeHtml(rawOrder.customerName),
+      phone: escapeHtml(rawOrder.phone),
+      email: escapeHtml(rawOrder.email),
+      city: escapeHtml(rawOrder.city),
+      address: escapeHtml(rawOrder.address),
+      notes: escapeHtml(rawOrder.notes),
+      items: rawOrder.items.map((item: any) => ({
+        ...item,
+        name: escapeHtml(item.name),
+        size: escapeHtml(item.size),
+        color: escapeHtml(item.color),
+      })),
+    };
+
     const printWindow = window.open("", "_blank");
     if (!printWindow) return;
 

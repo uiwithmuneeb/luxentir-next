@@ -2,6 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import ColorTagsInput from "./ColorTagsInput";
+import { validateProductColors } from "@/lib/product-colors";
 
 type Product = {
   id: number;
@@ -27,7 +29,6 @@ type Product = {
 };
 
 const sizeOptions = ["XS", "S", "M", "L", "XL"];
-const colorOptions = ["Ivory", "Black", "Gold", "Beige", "White"];
 
 function parseArray(value?: string | null) {
   if (!value) return [];
@@ -56,6 +57,7 @@ export default function EditProductForm({
 }) {
   const router = useRouter();
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
   const [uploadingMain, setUploadingMain] = useState(false);
   const [uploadingGallery, setUploadingGallery] = useState(false);
 
@@ -75,9 +77,7 @@ export default function EditProductForm({
     sizes: parseArray(product.sizes).length
       ? parseArray(product.sizes)
       : ["XS", "S", "M", "L", "XL"],
-    colors: parseArray(product.colors).length
-      ? parseArray(product.colors)
-      : ["Ivory", "Black", "Gold"],
+    colors: parseArray(product.colors),
   });
 
   const toggleArrayValue = (key: "sizes" | "colors", value: string) => {
@@ -158,44 +158,83 @@ export default function EditProductForm({
     }));
   }
 
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    setSaving(true);
+async function handleSubmit(
+  e: React.FormEvent<HTMLFormElement>
+    ) {
+      e.preventDefault();
+      setSaveError("");
 
-    const body = {
-      name: form.name,
-      category: form.category,
-      collections: form.collections,
-      price: Number(form.price),
-      comparePrice: form.comparePrice ? Number(form.comparePrice) : null,
-      badge: form.badge,
-      status: form.status,
-      image: form.image,
-      gallery: form.gallery
-        ? form.gallery
-            .split(",")
-            .map((item) => item.trim())
-            .filter(Boolean)
-        : [],
-      description: form.description,
-      stock: Number(form.stock || 0),
-      featured: form.featured,
-      sizes: form.sizes,
-      colors: form.colors,
-    };
+      const status = form.status || "Active";
 
-    await fetch(`/api/admin/products/${product.id}`, {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(body),
-    });
+      const colorResult = validateProductColors(
+        form.colors,
+        status
+      );
 
-    setSaving(false);
-    onClose();
-    router.refresh();
-  }
+      if (!colorResult.ok) {
+        setSaveError(colorResult.message);
+        return;
+      }
+
+      setSaving(true);
+
+      const body = {
+        name: form.name,
+        category: form.category,
+        collections: form.collections,
+        price: Number(form.price),
+        comparePrice: form.comparePrice
+          ? Number(form.comparePrice)
+          : null,
+        badge: form.badge,
+        status,
+        image: form.image,
+        gallery: form.gallery
+          ? form.gallery
+              .split(",")
+              .map((item) => item.trim())
+              .filter(Boolean)
+          : [],
+        description: form.description,
+        stock: Number(form.stock || 0),
+        featured: form.featured,
+        sizes: form.sizes,
+        colors: colorResult.colors,
+      };
+
+      try {
+        const response = await fetch(
+          `/api/admin/products/${product.id}`,
+          {
+            method: "PUT",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify(body),
+          }
+        );
+
+        if (!response.ok) {
+          const data = await response.json().catch(() => null);
+
+          setSaveError(
+            data?.message || "Product could not be updated."
+          );
+
+          return;
+        }
+
+        onClose();
+        router.refresh();
+      } catch {
+        setSaveError(
+          "Unable to update product. Please try again."
+        );
+      } finally {
+        setSaving(false);
+      }
+    }
+
 
   return (
     <div className="admin-form-card">
@@ -455,22 +494,29 @@ export default function EditProductForm({
             </div>
           </div>
 
-          <div className="admin-field full">
-            <label>Available Colors</label>
-            <div className="admin-checks">
-              {colorOptions.map((color) => (
-                <label key={color}>
-                  <input
-                    type="checkbox"
-                    checked={form.colors.includes(color)}
-                    onChange={() => toggleArrayValue("colors", color)}
-                  />
-                  {color}
-                </label>
-              ))}
-            </div>
-          </div>
+          <ColorTagsInput
+          colors={form.colors}
+          onChange={(colors) =>
+            setForm((prev) => ({
+              ...prev,
+              colors,
+            }))
+          }
+        />
         </div>
+
+        {saveError && (
+          <p
+            className="admin-form-message"
+            role="alert"
+            style={{
+              background: "#fef2f2",
+              color: "#b91c1c",
+            }}
+          >
+            {saveError}
+          </p>
+        )}
 
         <div className="admin-form-actions">
           <button

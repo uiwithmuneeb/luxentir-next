@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
+import { validateProductColors } from "@/lib/product-colors";
 
 
 function slugify(value: string) {
@@ -18,6 +19,17 @@ export async function PUT(
   try {
     const { id } = await params;
     const body = await req.json();
+    const colorResult = validateProductColors(
+      body.colors,
+      body.status || "Active"
+    );
+
+    if (!colorResult.ok) {
+      return NextResponse.json(
+        { message: colorResult.message },
+        { status: 400 }
+      );
+    }
 
     const categorySlug = slugify(body.category || "Uncategorized");
 
@@ -43,10 +55,7 @@ export async function PUT(
             ? JSON.stringify(body.sizes)
             : body.sizes || "[]",
 
-          colors: Array.isArray(body.colors)
-            ? JSON.stringify(body.colors)
-            : body.colors || "[]",
-
+          colors: JSON.stringify(colorResult.colors),
           stock: Number(body.stock || 0),
           featured: Boolean(body.featured),
 

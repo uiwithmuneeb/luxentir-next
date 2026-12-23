@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { useCart } from "./providers/CartProvider";
 
-const defaultColors = ["Ivory", "Black", "Gold"];
 const defaultSizes = ["XS", "S", "M", "L", "XL"];
 
 function parseArray(value?: string | string[] | null, fallback: string[] = []) {
@@ -44,10 +43,21 @@ export default function ProductVariants({
   const { addToCart } = useCart();
 
   const availableSizes = parseArray(sizes, defaultSizes);
-  const availableColors = parseArray(colors, defaultColors);
+  const availableColors = [
+  ...new Set(
+    parseArray(colors)
+      .filter((item): item is string => typeof item === "string")
+      .map((item) => item.trim())
+      .filter(Boolean)
+  ),
+];
 
   const [size, setSize] = useState(availableSizes[0] || "S");
-  const [color, setColor] = useState(availableColors[0] || "Ivory");
+  const [color, setColor] = useState(availableColors[0] || "");
+
+  const selectedColor = availableColors.includes(color)
+    ? color
+    : availableColors[0] || "";
 
   const isOutOfStock = Number(stock || 0) <= 0;
 
@@ -56,7 +66,7 @@ export default function ProductVariants({
       <div className="variant-head">
         <div>
           <h3>Color</h3>
-          <p>{color}</p>
+          <p>{selectedColor || "No colors available"}</p>
         </div>
       </div>
 
@@ -64,7 +74,16 @@ export default function ProductVariants({
         {availableColors.map((item) => (
           <button
             key={item}
-            className={`size ${color === item ? "active" : ""}`}
+            type="button"
+            aria-pressed={selectedColor === item}
+            className={`size ${selectedColor === item ? "active" : ""}`}
+            style={{
+              padding: "8px 14px",
+              minHeight: "42px",
+              height: "auto",
+              maxWidth: "100%",
+              overflowWrap: "anywhere",
+            }}
             onClick={() => setColor(item)}
           >
             {item}
@@ -91,9 +110,9 @@ export default function ProductVariants({
         ))}
       </div>
 
-      {isOutOfStock ? (
+      {isOutOfStock || !selectedColor ? (
         <button className="btn ghost add-cart-wide" disabled>
-          Out of Stock
+          {isOutOfStock ? "Out of Stock" : "Color Unavailable"}
         </button>
       ) : (
         <button
@@ -105,7 +124,7 @@ export default function ProductVariants({
               category,
               price,
               size,
-              color,
+              color: selectedColor,
               image,
             })
           }

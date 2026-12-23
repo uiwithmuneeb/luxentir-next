@@ -47,11 +47,11 @@ export async function GET() {
         payment: order.payment,
         status: order.status,
         items: order.items
-          .map(
-            (item) =>
-              `${item.name} x${item.quantity} ${item.size ? `(${item.size})` : ""}`
-          )
-          .join(", "),
+        .map(
+          (item) =>
+            `${item.name} x${item.quantity} (Size: ${item.size || "N/A"}, Color: ${item.color || "N/A"})`
+        )
+        .join(", "),
         shippingCharge: order.shippingCharge || 0,
         total: order.total,
       });

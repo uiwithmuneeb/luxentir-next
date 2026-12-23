@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
+import ColorTagsInput from "./ColorTagsInput";
+import { validateProductColors } from "@/lib/product-colors";
 
 export default function ProductForm({
   categories,
@@ -32,7 +34,7 @@ export default function ProductForm({
     featured: false,
     collections: [] as number[],
     sizes: ["XS", "S", "M", "L", "XL"],
-    colors: ["Ivory", "Black", "Gold", "Beige", "White"],
+    colors: [] as string[],
   });
 
   const toggleArrayValue = (key: "sizes" | "colors", value: string) => {
@@ -145,46 +147,71 @@ export default function ProductForm({
     }));
   };
 
-  const handleSubmit = async (
-    e: React.FormEvent<HTMLFormElement>,
-    saveAsDraft = false,
-  ) => {
-    e.preventDefault();
-    setLoading(true);
-    setMessage("");
+const handleSubmit = async (
+  e: React.FormEvent<HTMLFormElement>,
+  saveAsDraft = false,
+    ) => {
+      e.preventDefault();
+      setMessage("");
 
-    const payload = {
-      ...form,
-      collections: form.collections,
-      status: saveAsDraft ? "Draft" : form.status,
-      price: Number(form.price),
-      comparePrice: form.comparePrice ? Number(form.comparePrice) : null,
-      stock: Number(form.stock || 0),
-      gallery: form.gallery
-        ? form.gallery.split(",").map((item) => item.trim())
-        : [],
-      sizes: form.sizes,
-      colors: form.colors,
+      const status = saveAsDraft ? "Draft" : form.status;
+
+      const colorResult = validateProductColors(
+        form.colors,
+        status
+      );
+
+      if (!colorResult.ok) {
+        setMessage(colorResult.message);
+        return;
+      }
+
+      setLoading(true);
+
+      const payload = {
+        ...form,
+        collections: form.collections,
+        status,
+        price: Number(form.price),
+        comparePrice: form.comparePrice
+          ? Number(form.comparePrice)
+          : null,
+        stock: Number(form.stock || 0),
+        gallery: form.gallery
+          ? form.gallery.split(",").map((item) => item.trim())
+          : [],
+        sizes: form.sizes,
+        colors: colorResult.colors,
+      };
+
+      try {
+        const res = await fetch("/api/admin/products", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(payload),
+        });
+
+        if (!res.ok) {
+          const data = await res.json().catch(() => null);
+
+          setMessage(
+            data?.message || "Product could not be saved."
+          );
+
+          return;
+        }
+
+        setMessage("Product saved successfully.");
+        router.refresh();
+      } catch {
+        setMessage("Unable to save product. Please try again.");
+      } finally {
+        setLoading(false);
+      }
     };
 
-    const res = await fetch("/api/admin/products", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(payload),
-    });
-
-    setLoading(false);
-
-    if (!res.ok) {
-      setMessage("Product could not be saved.");
-      return;
-    }
-
-    setMessage("Product saved successfully.");
-    router.refresh();
-  };
 
   return (
     <div className="admin-form-card">
@@ -470,24 +497,33 @@ export default function ProductForm({
             </div>
           </div>
 
-          <div className="admin-field full">
-            <label>Available Colors</label>
-            <div className="admin-checks">
-              {["Ivory", "Black", "Gold", "Beige", "White"].map((color) => (
-                <label key={color}>
-                  <input
-                    type="checkbox"
-                    checked={form.colors.includes(color)}
-                    onChange={() => toggleArrayValue("colors", color)}
-                  />
-                  {color}
-                </label>
-              ))}
-            </div>
-          </div>
+          <ColorTagsInput
+            colors={form.colors}
+            onChange={(colors) =>
+              setForm((prev) => ({
+                ...prev,
+                colors,
+              }))
+            }
+          />
         </div>
 
-        {message && <p className="admin-form-message">{message}</p>}
+        {message && (
+        <p
+          className="admin-form-message"
+          role="status"
+          style={
+            message === "Product saved successfully."
+              ? undefined
+              : {
+                  background: "#fef2f2",
+                  color: "#b91c1c",
+                }
+          }
+        >
+          {message}
+        </p>
+      )}
 
         <div className="admin-form-actions">
           <button

@@ -88,6 +88,14 @@ export default function CheckoutPage() {
       });
 
       const order = await response.json();
+      if (!response.ok || !order?.orderNumber) {
+      alert(
+        order?.message ||
+          "Order could not be placed. Please try again."
+      );
+
+      return;
+    }
 
       localStorage.setItem("luxentir-last-order", JSON.stringify(order));
 
