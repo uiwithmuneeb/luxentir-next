@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
+import { normalizeBannerLink } from "@/lib/banner-links";
 
 export async function GET() {
   const banners = await prisma.heroBanner.findMany({
@@ -15,10 +16,20 @@ export async function GET() {
 export async function POST(req: Request) {
   try {
     const body = await req.json();
+    const bannerLink = normalizeBannerLink(body.buttonLink);
+
+    if (bannerLink === null) {
+      return NextResponse.json(
+        { message: "Please enter a valid Luxentir page link." },
+        { status: 400 }
+      );
+    }
 
     const banner = await prisma.heroBanner.create({
       data: {
-        title: body.title,
+        title: typeof body.title === "string"
+        ? body.title.trim() || "Luxentir Banner"
+        : "Luxentir Banner",
         subtitle: body.subtitle || "",
         image: body.image,
         mobileImage:
@@ -26,7 +37,7 @@ export async function POST(req: Request) {
             ? body.mobileImage.trim() || null
             : null,
         buttonText: body.buttonText || "",
-        buttonLink: body.buttonLink || "",
+        buttonLink: bannerLink || null,
         status: body.status || "Active",
         sortOrder: Number(body.sortOrder || 0),
       },

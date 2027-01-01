@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
+import { normalizeBannerLink } from "@/lib/banner-links";
 
 type Banner = {
   id: number;
@@ -27,6 +29,8 @@ export default function Hero({
   const slides = banners.length > 0 ? banners : [fallbackBanner];
 
   const [activeIndex, setActiveIndex] = useState(0);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
 
   const currentIndex = activeIndex % slides.length;
 
@@ -35,29 +39,37 @@ export default function Hero({
   );
 
   useEffect(() => {
-    if (slides.length <= 1) return;
+    if (slides.length <= 1 || hovered || focused) return;
 
     const timer = setInterval(() => {
       setActiveIndex((prev) => (prev + 1) % slides.length);
     }, 5000);
 
     return () => clearInterval(timer);
-  }, [slides.length]);
+  }, [slides.length, hovered, focused]);
 
   return (
     <section
       className={`hero hero-image-only ${
         hasMobileBanners ? "has-mobile-banners" : ""
       }`}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onFocusCapture={() => setFocused(true)}
+      onBlurCapture={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) {
+          setFocused(false);
+        }
+      }}
     >
-      {slides.map((banner, index) => (
-        <div
-          className={`hero-slide ${
-            index === currentIndex ? "active" : ""
-          }`}
-          key={banner.id}
-          aria-hidden={index !== currentIndex}
-        >
+      {slides.map((banner, index) => {
+        const active = index === currentIndex;
+        const href = normalizeBannerLink(banner.buttonLink);
+
+        const title =
+          banner.title?.trim() || "Luxentir Banner";
+
+        const artwork = (
           <picture>
             {banner.mobileImage?.trim() && (
               <source
@@ -68,11 +80,32 @@ export default function Hero({
 
             <img
               src={banner.image}
-              alt={banner.title}
+              alt={title}
             />
           </picture>
-        </div>
-      ))}
+        );
+
+        return (
+          <div
+            className={`hero-slide ${active ? "active" : ""}`}
+            key={banner.id}
+            aria-hidden={!active}
+          >
+            {active && href ? (
+              <Link
+                href={href}
+                prefetch={false}
+                className="hero-banner-link"
+                aria-label={`Open ${title}`}
+              >
+                {artwork}
+              </Link>
+            ) : (
+              artwork
+            )}
+          </div>
+        );
+      })}
 
       {slides.length > 1 && (
         <div className="hero-dots">

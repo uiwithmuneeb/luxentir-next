@@ -6265,3 +6265,27 @@ img {
     z-index: 5;
   }
 }
+
+/* Clickable homepage hero banner */
+
+.hero-image-only .hero-banner-link {
+  display: block;
+  width: 100%;
+  height: 100%;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.hero-image-only .hero-slide.active {
+  pointer-events: auto;
+}
+
+.hero.hero-image-only::before,
+.hero.hero-image-only::after {
+  pointer-events: none;
+}
+
+.hero-image-only .hero-banner-link:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -4px;
+}

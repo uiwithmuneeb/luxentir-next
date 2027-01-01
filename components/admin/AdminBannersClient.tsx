@@ -90,11 +90,6 @@ export default function AdminBannersClient({
   const saveBanner = async () => {
     setMessage("");
 
-    if (!form.title.trim()) {
-      setMessage("Please enter a banner title.");
-      return;
-    }
-
     if (!form.image.trim()) {
       setMessage("Please upload a desktop banner image.");
       return;
@@ -114,7 +109,10 @@ export default function AdminBannersClient({
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(form),
+        body: JSON.stringify({
+          ...form,
+          title: form.title.trim() || "Luxentir Banner",
+        }),
       });
 
       if (!res.ok) {
@@ -260,53 +258,29 @@ export default function AdminBannersClient({
           </div>
 
           <div className="admin-form-grid">
-            <input
-              className="field"
-              placeholder="Banner Title"
-              value={form.title}
-              onChange={(e) =>
-                setForm((prev) => ({
-                  ...prev,
-                  title: e.target.value,
-                }))
-              }
-            />
+           <div className="admin-field full">
+              <label htmlFor="banner-link">
+                Banner Link (Optional)
+              </label>
 
-            <input
-              className="field"
-              placeholder="Button Text"
-              value={form.buttonText}
-              onChange={(e) =>
-                setForm((prev) => ({
-                  ...prev,
-                  buttonText: e.target.value,
-                }))
-              }
-            />
+              <input
+                id="banner-link"
+                className="field"
+                placeholder="/shop or /product/19"
+                value={form.buttonLink}
+                onChange={(e) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    buttonLink: e.target.value,
+                  }))
+                }
+              />
 
-            <textarea
-              className="field"
-              placeholder="Banner Subtitle"
-              value={form.subtitle}
-              onChange={(e) =>
-                setForm((prev) => ({
-                  ...prev,
-                  subtitle: e.target.value,
-                }))
-              }
-            />
-
-            <input
-              className="field"
-              placeholder="Button Link"
-              value={form.buttonLink}
-              onChange={(e) =>
-                setForm((prev) => ({
-                  ...prev,
-                  buttonLink: e.target.value,
-                }))
-              }
-            />
+              <small>
+                If a link is added, clicking the banner
+                will open that page.
+              </small>
+            </div>
 
             {renderImageField(
               "image",
