@@ -21,6 +21,10 @@ export async function POST(req: Request) {
         title: body.title,
         subtitle: body.subtitle || "",
         image: body.image,
+        mobileImage:
+          typeof body.mobileImage === "string"
+            ? body.mobileImage.trim() || null
+            : null,
         buttonText: body.buttonText || "",
         buttonLink: body.buttonLink || "",
         status: body.status || "Active",

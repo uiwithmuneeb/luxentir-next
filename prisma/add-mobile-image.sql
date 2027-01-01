@@ -1,0 +1,2 @@
+ALTER TABLE `HeroBanner`
+ADD COLUMN `mobileImage` LONGTEXT NULL;

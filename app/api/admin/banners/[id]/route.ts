@@ -18,6 +18,10 @@ export async function PUT(
         title: body.title,
         subtitle: body.subtitle || "",
         image: body.image,
+        ...(typeof body.mobileImage === "string" ||
+        body.mobileImage === null
+          ? { mobileImage: body.mobileImage?.trim() || null }
+          : {}),
         buttonText: body.buttonText || "",
         buttonLink: body.buttonLink || "",
         status: body.status || "Active",

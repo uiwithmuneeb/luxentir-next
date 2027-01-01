@@ -7,24 +7,32 @@ type Banner = {
   title: string;
   subtitle?: string | null;
   image: string;
+  mobileImage?: string | null;
   buttonText?: string | null;
   buttonLink?: string | null;
 };
 
-export default function Hero({ banners = [] }: { banners?: Banner[] }) {
-  const fallbackBanner = {
+export default function Hero({
+  banners = [],
+}: {
+  banners?: Banner[];
+}) {
+  const fallbackBanner: Banner = {
     id: 0,
     title: "Western luxury boutique soul.",
-    subtitle:
-      "Discover premium pants, shirts, blazer sets, casual co-ords and party wear designed for confident modern women.",
     image:
       "https://images.unsplash.com/photo-1469334031218-e382a71b716b?auto=format&fit=crop&w=1800&q=85",
-    buttonText: "Shop New Arrivals",
-    buttonLink: "/shop",
   };
 
   const slides = banners.length > 0 ? banners : [fallbackBanner];
+
   const [activeIndex, setActiveIndex] = useState(0);
+
+  const currentIndex = activeIndex % slides.length;
+
+  const hasMobileBanners = slides.some(
+    (banner) => Boolean(banner.mobileImage?.trim())
+  );
 
   useEffect(() => {
     if (slides.length <= 1) return;
@@ -36,58 +44,50 @@ export default function Hero({ banners = [] }: { banners?: Banner[] }) {
     return () => clearInterval(timer);
   }, [slides.length]);
 
-  const activeBanner = slides[activeIndex];
-
   return (
-    <section className="hero">
+    <section
+      className={`hero hero-image-only ${
+        hasMobileBanners ? "has-mobile-banners" : ""
+      }`}
+    >
       {slides.map((banner, index) => (
         <div
-          className={`hero-slide ${index === activeIndex ? "active" : ""}`}
+          className={`hero-slide ${
+            index === currentIndex ? "active" : ""
+          }`}
           key={banner.id}
+          aria-hidden={index !== currentIndex}
         >
-          <img src={banner.image} alt={banner.title} />
+          <picture>
+            {banner.mobileImage?.trim() && (
+              <source
+                media="(max-width: 768px)"
+                srcSet={banner.mobileImage.trim()}
+              />
+            )}
+
+            <img
+              src={banner.image}
+              alt={banner.title}
+            />
+          </picture>
         </div>
       ))}
 
-      <div className="container hero-content">
-        <div className="hero-copy fade-in">
-          <span className="eyebrow">New Season Collection</span>
-
-          <h1>{activeBanner.title}</h1>
-
-          <p>{activeBanner.subtitle}</p>
-
-          <div className="hero-buttons">
-            <a className="btn light" href={activeBanner.buttonLink || "/shop"}>
-              {activeBanner.buttonText || "Shop New Arrivals"}
-            </a>
-
-            <a
-              className="btn ghost"
-              href="/collections"
-              style={{
-                color: "white",
-                borderColor: "rgba(255,255,255,.55)",
-              }}
-            >
-              Explore Collections
-            </a>
-          </div>
-
-          {slides.length > 1 && (
-            <div className="hero-dots">
-              {slides.map((banner, index) => (
-                <button
-                  key={banner.id}
-                  className={index === activeIndex ? "active" : ""}
-                  onClick={() => setActiveIndex(index)}
-                  aria-label={`Go to banner ${index + 1}`}
-                />
-              ))}
-            </div>
-          )}
+      {slides.length > 1 && (
+        <div className="hero-dots">
+          {slides.map((banner, index) => (
+            <button
+              key={banner.id}
+              type="button"
+              className={index === currentIndex ? "active" : ""}
+              onClick={() => setActiveIndex(index)}
+              aria-label={`Go to banner ${index + 1}`}
+              aria-pressed={index === currentIndex}
+            />
+          ))}
         </div>
-      </div>
+      )}
     </section>
   );
 }
