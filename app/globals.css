@@ -6289,3 +6289,21 @@ img {
   outline: 2px solid var(--gold);
   outline-offset: -4px;
 }
+/* Hero Banner Click Fix */
+
+.hero.hero-image-only .hero-slide:not(.active),
+.hero.hero-image-only .hero-slide:not(.active) * {
+  pointer-events: none !important;
+}
+
+.hero.hero-image-only .hero-slide.active {
+  pointer-events: auto;
+}
+
+.hero-image-only .hero-banner-link {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: auto;
+  cursor: pointer;
+}
